@@ -4,6 +4,7 @@ import RepoView from "./views/RepoView.jsx";
 // import SearchView from "./views/SearchView.jsx"; // disabled for first version
 import HowItWorksView from "./views/HowItWorksView.jsx";
 import { useAuth } from "./auth.jsx";
+import { FolderIcon, HelpIcon } from "./components/Icons.jsx";
 
 export default function App() {
   const { isEditor } = useAuth();
@@ -15,22 +16,22 @@ export default function App() {
           <div className="mark">Q</div>
           <div className="nm">
             QuoteVault
-            <small>Quote version control</small>
+            <small>Quotes Version Control</small>
           </div>
         </div>
         <nav className="nav">
           <div className="sct">Workspace</div>
           <NavLink to="/" end className={({ isActive }) => (isActive ? "active" : "")}>
-            <span className="ic">📁</span> Assemblies
+            <FolderIcon /> Assemblies
           </NavLink>
           {/* Search parts — disabled for first version
           <NavLink to="/search" className={({ isActive }) => (isActive ? "active" : "")}>
-            <span className="ic">🔎</span> Search parts
+            <SearchIcon /> Search parts
           </NavLink>
           */}
           <div className="sct">Help</div>
           <NavLink to="/how" className={({ isActive }) => (isActive ? "active" : "")}>
-            <span className="ic">❓</span> How it works
+            <HelpIcon /> How it works
           </NavLink>
         </nav>
       </aside>

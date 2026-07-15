@@ -5,6 +5,7 @@ import Modal from "../components/Modal.jsx";
 import { useToast } from "../components/Toast.jsx";
 import { useAuth } from "../auth.jsx";
 import { fmtDate, fmtDateTime } from "../utils.js";
+import { FolderIcon, PlusIcon, SearchIcon, UploadIcon } from "../components/Icons.jsx";
 
 export default function AssembliesView() {
   const { isEditor } = useAuth();
@@ -74,7 +75,7 @@ export default function AssembliesView() {
 
       <div className="topbar">
         <div className="search">
-          <span className="ic">🔎</span>
+          <SearchIcon size={15} />
           <input
             placeholder="Search assembly number or name…"
             value={q}
@@ -83,7 +84,7 @@ export default function AssembliesView() {
         </div>
         {isEditor && (
           <button className="btn" onClick={() => setShowModal(true)}>
-            ＋ New Assembly
+            <PlusIcon /> New Assembly
           </button>
         )}
       </div>
@@ -109,7 +110,7 @@ export default function AssembliesView() {
           {filtered.map((a) => (
             <div className="repo" key={a.pn} onClick={() => navigate(`/repo/${a.pn}`)}>
               <div className="rh">
-                <span className="ico">📁</span>
+                <span className="ico"><FolderIcon /></span>
                 <span className="pn mono">{a.pn}</span>
               </div>
               <div className="nm">{a.name}</div>
@@ -204,7 +205,7 @@ function MasterBomPanel() {
     <div className="card" style={{ padding: 16, marginBottom: 16 }}>
       <div className="topbar" style={{ marginBottom: 0 }}>
         <div>
-          <h3 style={{ margin: 0 }}>📐 Master BOM dataset</h3>
+          <h3 style={{ margin: 0 }}>Master BOM dataset</h3>
           {checked && status && (
             <p className="page-sub" style={{ margin: "4px 0 0" }}>
               {status.file_name} · {status.row_count} rows · updated {fmtDateTime(status.uploaded_at)}
@@ -217,7 +218,7 @@ function MasterBomPanel() {
           )}
         </div>
         <button className="btn ghost" onClick={() => inputRef.current?.click()} disabled={busy}>
-          {busy ? "Uploading…" : status ? "⬆ Replace all_bom file" : "⬆ Upload all_bom file"}
+          <UploadIcon /> {busy ? "Uploading…" : status ? "Replace all_bom file" : "Upload all_bom file"}
         </button>
         <input
           ref={inputRef}

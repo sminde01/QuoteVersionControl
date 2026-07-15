@@ -7,6 +7,7 @@ import ExcelGrid from "../components/ExcelGrid.jsx";
 import { useToast } from "../components/Toast.jsx";
 import { useAuth } from "../auth.jsx";
 import { fmtDateTime } from "../utils.js";
+import { UploadIcon, DownloadIcon, TrashIcon, DiffIcon, HistoryIcon, TableIcon, RollbackIcon } from "../components/Icons.jsx";
 
 export default function RepoView() {
   const { pn } = useParams();
@@ -97,7 +98,7 @@ export default function RepoView() {
           {last && <span className="tag muted">Latest V{last.v}</span>}
           {isEditor && (
             <button className="btn" onClick={() => setUploadOpen(true)}>
-              ⬆ Upload new version
+              <UploadIcon /> Upload new version
             </button>
           )}
         </div>
@@ -123,13 +124,13 @@ export default function RepoView() {
         <>
           <div className="seg">
             <button aria-pressed={tab === "history"} onClick={() => setTab("history")}>
-              Version History
+              <HistoryIcon /> Version History
             </button>
             <button aria-pressed={tab === "diff"} onClick={() => setTab("diff")}>
-              Diff
+              <DiffIcon /> Diff
             </button>
             <button aria-pressed={tab === "latest"} onClick={() => setTab("latest")}>
-              Latest Sheet
+              <TableIcon /> Latest Sheet
             </button>
             {/* Validate BOM — disabled for first version
             <button aria-pressed={tab === "validate"} onClick={() => setTab("validate")}>
@@ -251,21 +252,21 @@ function HistoryTab({ pn, versions, n, isEditor, onViewDiff, onRollback, onDelet
                 <div className="pill-row">
                   {ver.v > 1 && (
                     <button className="btn ghost sm" onClick={() => onViewDiff(ver.v)}>
-                      View diff
+                      <DiffIcon /> View diff
                     </button>
                   )}
                   {!isCur && isEditor && (
                     <button className="btn ghost sm" onClick={() => onRollback(ver.v)}>
-                      Rollback
+                      <RollbackIcon /> Rollback
                     </button>
                   )}
                   {isCur && isEditor && (
                     <button className="btn ghost sm" onClick={() => onDelete(ver.v)}>
-                      🗑 Delete
+                      <TrashIcon /> Delete
                     </button>
                   )}
                   <a href={api.downloadVersionUrl(pn, ver.v)}>
-                    <button className="btn ghost sm">⬇ File</button>
+                    <button className="btn ghost sm"><DownloadIcon /> File</button>
                   </a>
                 </div>
               </div>

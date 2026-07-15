@@ -1,12 +1,12 @@
 export default function HowItWorksView() {
   return (
-    <div style={{ fontSize: 16 }}>
-      <h1 className="page">How it works?</h1>
-      <p className="page-sub" style={{ fontSize: 15.5 }}></p>
+    <div>
+      <h1 className="page">How it works</h1>
+      <p className="page-sub"></p>
 
       <div className="card" style={{ padding: 24, width: "100%", marginBottom: 16 }}>
-        <b style={{ fontSize: 15.5 }}>Rules to Follow (compulsory)</b>
-        <ul style={{ lineHeight: 2, paddingLeft: 22, margin: "10px 0 0", fontSize: 15.5 }}>
+        <b>Rules to Follow (compulsory)</b>
+        <ul style={{ lineHeight: 2, paddingLeft: 22, margin: "10px 0 0" }}>
           <li>Upload full quotes for comparison — partial or trimmed sheets will produce unreliable diffs.</li>
           <li>Data must be in horizontal quote format — one row per part, with fields laid out as columns.</li>
           <li>One quote per file — no multi-sheet quotes; only the first sheet is read.</li>
@@ -14,7 +14,7 @@ export default function HowItWorksView() {
       </div>
 
       <div className="card" style={{ padding: 24, width: "100%" }}>
-        <ol style={{ lineHeight: 2, paddingLeft: 22, margin: 0, fontSize: 15.5 }}>
+        <ol style={{ lineHeight: 2, paddingLeft: 22, margin: 0 }}>
           <li>
             <b>Create an assembly</b> — give it a number and name. It becomes a repository that
             holds every version of that quote.

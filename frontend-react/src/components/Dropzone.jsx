@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import * as api from "../api.js";
+import { UploadIcon } from "./Icons.jsx";
 
 export default function Dropzone({ pn, showLabelField, big, onDone }) {
   const [label, setLabel] = useState("");
@@ -54,7 +55,9 @@ export default function Dropzone({ pn, showLabelField, big, onDone }) {
           handleFile(e.dataTransfer.files[0]);
         }}
       >
-        <div className="big">⬆</div>
+        <div className="drop-icon">
+          <UploadIcon size={24} />
+        </div>
         <h3>{big ? "Upload the first quote file" : "Drop your edited file here"}</h3>
         <p>.xls, .xlsx or .csv — {big ? "this becomes V1." : "committed as the next version."}</p>
         {status && <div className="fname">{status}</div>}
