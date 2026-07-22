@@ -1,6 +1,13 @@
 import axios from "axios";
 
-const BASE = import.meta.env.VITE_QUOTEVAULT_API || "http://localhost:8000";
+// All endpoints are served under /api (see backend/app/main.py). In production
+// the SPA is served from the /quote_vault/ subpath, so import.meta.env.BASE_URL
+// is "/quote_vault/" and API calls resolve to /quote_vault/api/... (nginx strips
+// /quote_vault before the container sees /api/...). In dev the backend runs on
+// localhost:8000. VITE_QUOTEVAULT_API overrides both if set.
+const BASE =
+  import.meta.env.VITE_QUOTEVAULT_API ||
+  (import.meta.env.DEV ? "http://localhost:8000/api" : `${import.meta.env.BASE_URL}api`);
 
 // Auth is upstream (SSO cookie) — the backend reads it, decodes the JWT and
 // returns {email, role} from /me. withCredentials is required for that

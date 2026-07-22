@@ -1,0 +1,16 @@
+version: '3' # update to version 2 for ubuntu 16.04
+services:
+  quote_vault_web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: quote_vault_web
+    image: quote_vault_web
+    ports:
+      - '9273:8000'
+    # Secrets / config (JWT_SECRET is required — the container won't start
+    # without it) come from a .env file living next to this compose file on
+    # the EC2 host. It is git-ignored; see .env.example for the full list.
+    env_file:
+      - .env
+    restart: always

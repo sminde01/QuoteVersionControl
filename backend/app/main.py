@@ -3,10 +3,12 @@ load_dotenv()
 
 import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 
-from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Depends
-from fastapi.responses import Response, RedirectResponse
+from fastapi import FastAPI, APIRouter, UploadFile, File, Form, HTTPException, Depends
+from fastapi.responses import Response, RedirectResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 import copy
 
 from . import store, parser, diff as diffmod, bom as bommod, audit
@@ -28,23 +30,41 @@ app.add_middleware(CORSMiddleware, allow_origins=_allowed_origins,
                    allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"])
 
+# All application endpoints live under /api so they never collide with the
+# React SPA that this same container serves (see the static mount + catch-all
+# at the bottom of this file). nginx strips the external /quote_vault prefix,
+# so in production the browser hits /quote_vault/api/... and the container
+# sees /api/...
+api = APIRouter(prefix="/api")
 
-@app.get("/")
+
+@app.get("/health")
+def health():
+    """Unauthenticated liveness probe (nginx hits this without the auth gate)."""
+    return {"status": "ok"}
+
+
+@api.get("/health")
+def api_health():
+    return {"status": "ok"}
+
+
+@api.get("/")
 def root():
     return {"service": "QuoteVault", "status": "ok"}
 
 
-@app.get("/me")
+@api.get("/me")
 def me(user: dict = Depends(auth.current_user)):
     return user
 
 
-@app.get("/assemblies")
+@api.get("/assemblies")
 def list_assemblies(user: dict = Depends(auth.current_user)):
     return store.list_assemblies()
 
 
-@app.post("/assemblies")
+@api.post("/assemblies")
 def create_assembly(body: AssemblyCreate, user: dict = Depends(auth.require_editor)):
     if not store.create_assembly(body.pn, body.name):
         raise HTTPException(400, f"Assembly '{body.pn}' already exists or is invalid")
@@ -52,7 +72,7 @@ def create_assembly(body: AssemblyCreate, user: dict = Depends(auth.require_edit
     return {"pn": body.pn.strip(), "name": body.name}
 
 
-@app.get("/assemblies/{pn}")
+@api.get("/assemblies/{pn}")
 def get_assembly(pn: str, user: dict = Depends(auth.current_user)):
     a = store.get_assembly(pn)
     if not a:
@@ -64,7 +84,7 @@ def get_assembly(pn: str, user: dict = Depends(auth.current_user)):
             "part_col": a["part_col"], "versions": versions}
 
 
-@app.post("/assemblies/{pn}/versions")
+@api.post("/assemblies/{pn}/versions")
 async def upload_version(pn: str, file: UploadFile = File(...), label: str = Form(""),
                           user: dict = Depends(auth.require_editor)):
     if not store.get_assembly(pn):
@@ -82,7 +102,7 @@ async def upload_version(pn: str, file: UploadFile = File(...), label: str = For
     return {"v": v, "row_count": len(rows), "part_col": part_col}
 
 
-@app.delete("/assemblies/{pn}/versions/{v}")
+@api.delete("/assemblies/{pn}/versions/{v}")
 def delete_version(pn: str, v: int, user: dict = Depends(auth.require_editor)):
     try:
         store.delete_version(pn, v)
@@ -92,7 +112,7 @@ def delete_version(pn: str, v: int, user: dict = Depends(auth.require_editor)):
     return {"deleted": v}
 
 
-@app.get("/assemblies/{pn}/versions/{v}")
+@api.get("/assemblies/{pn}/versions/{v}")
 def get_version(pn: str, v: int, user: dict = Depends(auth.current_user)):
     ver = store.get_version(pn, v)
     if not ver:
@@ -100,7 +120,7 @@ def get_version(pn: str, v: int, user: dict = Depends(auth.current_user)):
     return ver
 
 
-@app.get("/assemblies/{pn}/versions/{v}/download")
+@api.get("/assemblies/{pn}/versions/{v}/download")
 def download_version(pn: str, v: int, user: dict = Depends(auth.current_user)):
     ver = store.get_version(pn, v)
     if not ver:
@@ -128,7 +148,7 @@ def download_version(pn: str, v: int, user: dict = Depends(auth.current_user)):
     )
 
 
-@app.get("/assemblies/{pn}/diff")
+@api.get("/assemblies/{pn}/diff")
 def get_diff(pn: str, base: int, target: int, user: dict = Depends(auth.current_user)):
     prev = store.get_version(pn, base)
     cur = store.get_version(pn, target)
@@ -137,7 +157,7 @@ def get_diff(pn: str, base: int, target: int, user: dict = Depends(auth.current_
     return diffmod.diff_versions(prev, cur)
 
 
-@app.post("/assemblies/{pn}/rollback")
+@api.post("/assemblies/{pn}/rollback")
 def rollback(pn: str, body: RollbackRequest, user: dict = Depends(auth.require_editor)):
     src = store.get_version(pn, body.v)
     if not src:
@@ -149,7 +169,7 @@ def rollback(pn: str, body: RollbackRequest, user: dict = Depends(auth.require_e
     return {"v": nv}
 
 
-@app.post("/assemblies/{pn}/bom")
+@api.post("/assemblies/{pn}/bom")
 async def upload_bom(pn: str, file: UploadFile = File(...), user: dict = Depends(auth.require_editor)):
     if not store.get_assembly(pn):
         raise HTTPException(404, "Assembly not found")
@@ -163,7 +183,7 @@ async def upload_bom(pn: str, file: UploadFile = File(...), user: dict = Depends
     return {"part_col": part_col, "row_count": len(rows)}
 
 
-@app.get("/assemblies/{pn}/bom")
+@api.get("/assemblies/{pn}/bom")
 def get_bom(pn: str, user: dict = Depends(auth.current_user)):
     b = store.get_bom(pn)
     if not b:
@@ -171,7 +191,7 @@ def get_bom(pn: str, user: dict = Depends(auth.current_user)):
     return b
 
 
-@app.post("/all-bom")
+@api.post("/all-bom")
 async def upload_all_bom(file: UploadFile = File(...), user: dict = Depends(auth.require_editor)):
     data = await file.read()
     try:
@@ -183,7 +203,7 @@ async def upload_all_bom(file: UploadFile = File(...), user: dict = Depends(auth
     return {"file_name": file.filename, "row_count": len(rows)}
 
 
-@app.get("/all-bom/status")
+@api.get("/all-bom/status")
 def all_bom_status(user: dict = Depends(auth.current_user)):
     status = store.get_all_bom_status()
     if not status:
@@ -191,7 +211,7 @@ def all_bom_status(user: dict = Depends(auth.current_user)):
     return status
 
 
-@app.get("/assemblies/{pn}/bom/generated")
+@api.get("/assemblies/{pn}/bom/generated")
 def get_generated_bom(pn: str, user: dict = Depends(auth.current_user)):
     dataset = store.get_all_bom()
     if not dataset:
@@ -202,7 +222,7 @@ def get_generated_bom(pn: str, user: dict = Depends(auth.current_user)):
         raise HTTPException(404, str(e))
 
 
-@app.get("/assemblies/{pn}/validate")
+@api.get("/assemblies/{pn}/validate")
 def validate(pn: str, v: int, user: dict = Depends(auth.current_user)):
     ver = store.get_version(pn, v)
     if not ver:
@@ -229,11 +249,33 @@ def validate(pn: str, v: int, user: dict = Depends(auth.current_user)):
     return result
 
 
-@app.get("/search")
+@api.get("/search")
 def search(q: str, user: dict = Depends(auth.current_user)):
     return store.search_parts(q)
 
 
-@app.get("/audit")
+@api.get("/audit")
 def audit_log(pn: str = None, user: dict = Depends(auth.current_user)):
     return audit.entries(pn)
+
+
+app.include_router(api)
+
+
+# ── Static SPA (built React bundle) ───────────────────────────────────────────
+# The Vite build (base=/quote_vault/) emits index.html + an assets/ folder that
+# the Dockerfile copies to backend/static. nginx strips /quote_vault, so the
+# container sees /assets/... and unprefixed page routes. The catch-all MUST be
+# registered last — every /api/* and /health route above already takes
+# precedence over it.
+STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
+
+if STATIC_DIR.is_dir():
+    app.mount("/assets", StaticFiles(directory=STATIC_DIR / "assets"), name="assets")
+
+    @app.get("/{full_path:path}")
+    async def spa(full_path: str) -> FileResponse:
+        candidate = STATIC_DIR / full_path
+        if full_path and candidate.is_file():
+            return FileResponse(candidate)
+        return FileResponse(STATIC_DIR / "index.html")
