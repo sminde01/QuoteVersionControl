@@ -5,6 +5,7 @@ import RepoView from "./views/RepoView.jsx";
 import HowItWorksView from "./views/HowItWorksView.jsx";
 import { useAuth } from "./auth.jsx";
 import { FolderIcon, HelpIcon } from "./components/Icons.jsx";
+import logoUrl from "./assets/logo.png";
 
 export default function App() {
   const { isEditor } = useAuth();
@@ -13,7 +14,7 @@ export default function App() {
     <div className="app">
       <aside className="sidebar">
         <div className="logo">
-          <div className="mark">Q</div>
+          <div className="mark"><img src={logoUrl} alt="QuoteVault" /></div>
           <div className="nm">
             QuoteVault
             <small>Quotes Version Control</small>

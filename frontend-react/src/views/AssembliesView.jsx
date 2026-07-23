@@ -5,7 +5,7 @@ import Modal from "../components/Modal.jsx";
 import { useToast } from "../components/Toast.jsx";
 import { useAuth } from "../auth.jsx";
 import { fmtDate, fmtDateTime } from "../utils.js";
-import { FolderIcon, PlusIcon, SearchIcon, UploadIcon } from "../components/Icons.jsx";
+import { ChevronRightIcon, PackageIcon, PlusIcon, SearchIcon, UploadIcon } from "../components/Icons.jsx";
 
 export default function AssembliesView() {
   const { isEditor } = useAuth();
@@ -109,26 +109,26 @@ export default function AssembliesView() {
         <div className="repos">
           {filtered.map((a) => (
             <div className="repo" key={a.pn} onClick={() => navigate(`/repo/${a.pn}`)}>
-              <div className="rh">
-                <span className="ico"><FolderIcon /></span>
-                <span className="pn mono">{a.pn}</span>
+              <span className="ico"><PackageIcon size={22} /></span>
+              <div className="repo-body">
+                <div className="rh">
+                  <span className="pn mono">{a.pn}</span>
+                  {a.latest_version && (
+                    <span className="tag brand">Latest V{a.latest_version}</span>
+                  )}
+                </div>
+                <div className="nm">{a.name}</div>
+                <div className="foot">
+                  <span>
+                    <b>{a.version_count}</b> version{a.version_count !== 1 ? "s" : ""}
+                  </span>
+                  {a.latest_date && <span>{fmtDate(a.latest_date)}</span>}
+                  {!a.latest_version && (
+                    <span className="tag muted">empty — upload a file</span>
+                  )}
+                </div>
               </div>
-              <div className="nm">{a.name}</div>
-              <div className="foot">
-                <span>
-                  <b>{a.version_count}</b> version{a.version_count !== 1 ? "s" : ""}
-                </span>
-                {a.latest_version ? (
-                  <>
-                    <span>
-                      latest <b>V{a.latest_version}</b>
-                    </span>
-                    {a.latest_date && <span>{fmtDate(a.latest_date)}</span>}
-                  </>
-                ) : (
-                  <span className="tag muted">empty — upload a file</span>
-                )}
-              </div>
+              <span className="repo-chevron"><ChevronRightIcon size={18} /></span>
             </div>
           ))}
         </div>
