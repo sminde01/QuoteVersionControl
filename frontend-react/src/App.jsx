@@ -1,4 +1,5 @@
-import { NavLink, Route, Routes } from "react-router-dom";
+import { useEffect } from "react";
+import { NavLink, Route, Routes, useLocation } from "react-router-dom";
 import AssembliesView from "./views/AssembliesView.jsx";
 import RepoView from "./views/RepoView.jsx";
 // import SearchView from "./views/SearchView.jsx"; // disabled for first version
@@ -6,9 +7,19 @@ import HowItWorksView from "./views/HowItWorksView.jsx";
 import { useAuth } from "./auth.jsx";
 import { FolderIcon, HelpIcon } from "./components/Icons.jsx";
 import logoUrl from "./assets/logo.png";
+import { loadGA, trackEvent } from "./ga.js";
 
 export default function App() {
   const { isEditor } = useAuth();
+  const location = useLocation();
+
+  useEffect(() => {
+    loadGA("quotevault-v1");
+  }, []);
+
+  useEffect(() => {
+    trackEvent("page_view", { page_path: location.pathname });
+  }, [location.pathname]);
 
   return (
     <div className="app">

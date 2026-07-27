@@ -8,6 +8,7 @@ import { useToast } from "../components/Toast.jsx";
 import { useAuth } from "../auth.jsx";
 import { fmtDateTime } from "../utils.js";
 import { UploadIcon, DownloadIcon, TrashIcon, DiffIcon, HistoryIcon, TableIcon, RollbackIcon } from "../components/Icons.jsx";
+import { trackEvent } from "../ga.js";
 
 export default function RepoView() {
   const { pn } = useParams();
@@ -55,11 +56,18 @@ export default function RepoView() {
   function openDiffFor(v) {
     setDiffPreset({ base: Math.max(1, v - 1), target: v });
     setTab("diff");
+    trackEvent("view_diff", { pn, base: Math.max(1, v - 1), target: v });
+  }
+
+  function changeTab(t) {
+    setTab(t);
+    trackEvent("view_tab", { pn, tab: t });
   }
 
   async function handleRollback(v) {
     try {
       const res = await api.rollback(pn, v);
+      trackEvent("rollback_version", { pn, from_v: v, to_v: res.v });
       toast(`Rolled back — created V${res.v} from V${v}`);
       setRollbackTarget(null);
       load();
@@ -72,6 +80,7 @@ export default function RepoView() {
   async function handleDelete(v) {
     try {
       await api.deleteVersion(pn, v);
+      trackEvent("delete_version", { pn, v });
       toast(`V${v} deleted`);
       setDeleteTarget(null);
       load();
@@ -112,6 +121,7 @@ export default function RepoView() {
               big
               showLabelField={false}
               onDone={(res) => {
+                trackEvent("upload_version", { pn, v: res.v, row_count: res.row_count, first_version: true });
                 toast(`Committed V${res.v} · ${res.row_count} rows`);
                 load();
               }}
@@ -123,13 +133,13 @@ export default function RepoView() {
       ) : (
         <>
           <div className="seg">
-            <button aria-pressed={tab === "history"} onClick={() => setTab("history")}>
+            <button aria-pressed={tab === "history"} onClick={() => changeTab("history")}>
               <HistoryIcon /> Version History
             </button>
-            <button aria-pressed={tab === "diff"} onClick={() => setTab("diff")}>
+            <button aria-pressed={tab === "diff"} onClick={() => changeTab("diff")}>
               <DiffIcon /> Diff
             </button>
-            <button aria-pressed={tab === "latest"} onClick={() => setTab("latest")}>
+            <button aria-pressed={tab === "latest"} onClick={() => changeTab("latest")}>
               <TableIcon /> Latest Sheet
             </button>
             {/* Validate BOM — disabled for first version
@@ -166,6 +176,7 @@ export default function RepoView() {
           pn={pn}
           showLabelField
           onDone={(res) => {
+            trackEvent("upload_version", { pn, v: res.v, row_count: res.row_count });
             toast(`Committed V${res.v} · ${res.row_count} rows`);
             setUploadOpen(false);
             load();

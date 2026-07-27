@@ -6,6 +6,7 @@ import { useToast } from "../components/Toast.jsx";
 import { useAuth } from "../auth.jsx";
 import { fmtDate, fmtDateTime } from "../utils.js";
 import { ChevronRightIcon, PackageIcon, PlusIcon, SearchIcon, UploadIcon } from "../components/Icons.jsx";
+import { trackEvent } from "../ga.js";
 
 export default function AssembliesView() {
   const { isEditor } = useAuth();
@@ -42,6 +43,7 @@ export default function AssembliesView() {
     }
     try {
       await api.createAssembly(trimmed, name.trim() || "(unnamed)");
+      trackEvent("create_assembly", { pn: trimmed });
       toast(`Created ${trimmed}`);
       setShowModal(false);
       setPn("");
