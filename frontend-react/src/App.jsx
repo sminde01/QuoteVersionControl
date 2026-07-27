@@ -14,7 +14,7 @@ export default function App() {
   const location = useLocation();
 
   useEffect(() => {
-    loadGA("quotevault-v1");
+    loadGA("QuoteVault");
   }, []);
 
   useEffect(() => {
