@@ -5,7 +5,7 @@ import Modal from "../components/Modal.jsx";
 import { useToast } from "../components/Toast.jsx";
 import { useAuth } from "../auth.jsx";
 import { fmtDate, fmtDateTime } from "../utils.js";
-import { ChevronRightIcon, PackageIcon, PlusIcon, SearchIcon, UploadIcon } from "../components/Icons.jsx";
+import { ChevronRightIcon, PackageIcon, PencilIcon, PlusIcon, SearchIcon, TrashIcon, UploadIcon } from "../components/Icons.jsx";
 import { trackEvent } from "../ga.js";
 
 export default function AssembliesView() {
@@ -18,6 +18,12 @@ export default function AssembliesView() {
   const [pn, setPn] = useState("");
   const [name, setName] = useState("");
   const [createError, setCreateError] = useState(null);
+  const [editTarget, setEditTarget] = useState(null);
+  const [editPn, setEditPn] = useState("");
+  const [editName, setEditName] = useState("");
+  const [editError, setEditError] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const navigate = useNavigate();
   const toast = useToast();
 
@@ -52,6 +58,49 @@ export default function AssembliesView() {
       navigate(`/repo/${trimmed}`);
     } catch (e) {
       setCreateError(e.message);
+    }
+  }
+
+  function openEdit(a) {
+    setEditTarget(a);
+    setEditPn(a.pn);
+    setEditName(a.name);
+    setEditError(null);
+  }
+
+  async function handleUpdate() {
+    const trimmedPn = editPn.trim();
+    if (!trimmedPn) {
+      setEditError("Enter an assembly number.");
+      return;
+    }
+    try {
+      const res = await api.updateAssembly(editTarget.pn, {
+        pn: trimmedPn,
+        name: editName.trim(),
+      });
+      trackEvent("update_assembly", { old_pn: editTarget.pn, pn: res.pn });
+      toast(`Updated ${res.pn}`);
+      setEditTarget(null);
+      load();
+    } catch (e) {
+      setEditError(e.message);
+    }
+  }
+
+  async function handleDelete() {
+    const pn = deleteTarget.pn;
+    setDeleteBusy(true);
+    try {
+      await api.deleteAssembly(pn);
+      trackEvent("delete_assembly", { pn });
+      toast(`Deleted ${pn}`);
+      setDeleteTarget(null);
+      load();
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      setDeleteBusy(false);
     }
   }
 
@@ -130,6 +179,16 @@ export default function AssembliesView() {
                   )}
                 </div>
               </div>
+              {isEditor && (
+                <div className="repo-actions" onClick={(e) => e.stopPropagation()}>
+                  <button className="btn ghost sm icon" title="Edit assembly" onClick={() => openEdit(a)}>
+                    <PencilIcon size={14} />
+                  </button>
+                  <button className="btn ghost sm icon" title="Delete assembly" onClick={() => setDeleteTarget(a)}>
+                    <TrashIcon size={14} />
+                  </button>
+                </div>
+              )}
               <span className="repo-chevron"><ChevronRightIcon size={18} /></span>
             </div>
           ))}
@@ -163,6 +222,44 @@ export default function AssembliesView() {
           </button>
           <button className="btn" onClick={handleCreate}>
             Create assembly
+          </button>
+        </div>
+      </Modal>
+
+      <Modal open={!!editTarget} onClose={() => setEditTarget(null)}>
+        <h3>Edit assembly</h3>
+        <div className="field">
+          <label>Assembly number</label>
+          <input value={editPn} onChange={(e) => setEditPn(e.target.value)} autoFocus />
+          <div className="hint">Renaming moves all versions and files to the new number.</div>
+        </div>
+        <div className="field">
+          <label>Assembly name</label>
+          <input value={editName} onChange={(e) => setEditName(e.target.value)} />
+        </div>
+        {editError && <p className="error">{editError}</p>}
+        <div className="actions">
+          <button className="btn ghost" onClick={() => setEditTarget(null)}>
+            Cancel
+          </button>
+          <button className="btn" onClick={handleUpdate}>
+            Save changes
+          </button>
+        </div>
+      </Modal>
+
+      <Modal open={!!deleteTarget} onClose={() => setDeleteTarget(null)}>
+        <h3>Delete {deleteTarget?.pn}?</h3>
+        <p className="page-sub">
+          This permanently deletes all versions, files, and history for this assembly from the
+          database and file storage. This cannot be undone.
+        </p>
+        <div className="actions">
+          <button className="btn ghost" onClick={() => setDeleteTarget(null)} disabled={deleteBusy}>
+            Cancel
+          </button>
+          <button className="btn danger" onClick={handleDelete} disabled={deleteBusy}>
+            {deleteBusy ? "Deleting…" : "Delete"}
           </button>
         </div>
       </Modal>

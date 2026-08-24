@@ -44,6 +44,14 @@ export function getAssembly(pn) {
   return unwrap(client.get(`/assemblies/${pn}`));
 }
 
+export function updateAssembly(pn, updates) {
+  return unwrap(client.patch(`/assemblies/${pn}`, updates));
+}
+
+export function deleteAssembly(pn) {
+  return unwrap(client.delete(`/assemblies/${pn}`));
+}
+
 export function uploadVersion(pn, file, label = "") {
   const form = new FormData();
   form.append("file", file);

@@ -456,6 +456,14 @@ h1.page {
 .repo .foot b {
   color: var(--text);
 }
+.repo-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.btn.icon {
+  padding: 6px 9px;
+}
 .repo-chevron {
   color: var(--faint);
   flex-shrink: 0;

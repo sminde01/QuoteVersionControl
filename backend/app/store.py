@@ -192,6 +192,81 @@ def list_assemblies() -> List[dict]:
     return result
 
 
+def update_assembly(pn: str, new_pn: Optional[str], new_name: Optional[str]) -> dict:
+    """Rename an assembly's number and/or update its name. pn is the
+    partition key for both tables and the S3 prefix, so renaming means
+    copying every version row and S3 object to the new pn, then removing
+    the old ones — there's no in-place key update in DynamoDB or S3."""
+    a = _assemblies().get_item(Key={"pn": pn}).get("Item")
+    if not a:
+        raise ValueError("Assembly not found")
+
+    target_pn = (new_pn or pn).strip()
+    if not target_pn:
+        raise ValueError("Assembly number cannot be empty")
+    name = (new_name if new_name is not None else a["name"]).strip() or "(unnamed)"
+
+    if target_pn == pn:
+        _assemblies().update_item(
+            Key={"pn": pn},
+            UpdateExpression="SET #n = :n",
+            ExpressionAttributeNames={"#n": "name"},
+            ExpressionAttributeValues={":n": name},
+        )
+        return {"pn": pn, "name": name}
+
+    try:
+        _assemblies().put_item(
+            Item={**a, "pn": target_pn, "name": name},
+            ConditionExpression="attribute_not_exists(pn)",
+        )
+    except ClientError as e:
+        if e.response["Error"]["Code"] == "ConditionalCheckFailedException":
+            raise ValueError(f"Assembly '{target_pn}' already exists")
+        raise
+
+    # Each version's s3_key/data_s3_key embed the old pn in their path
+    # (see s3_store.version_key/data_key) — copy_prefix() moves the actual
+    # objects to the same relative path under the new prefix, so the stored
+    # keys must be recomputed to match or they'd keep pointing at the
+    # now-deleted old location.
+    versions = _versions().query(KeyConditionExpression=Key("pn").eq(pn))["Items"]
+    for v in versions:
+        new_item = dict(v)
+        new_item["pn"] = target_pn
+        if v.get("data_s3_key"):
+            new_item["data_s3_key"] = s3_store.data_key(target_pn, int(v["v"]))
+        if v.get("s3_key"):
+            new_item["s3_key"] = s3_store.version_key(target_pn, int(v["v"]), v.get("file_name") or "")
+        _versions().put_item(Item=new_item)
+
+    s3_store.copy_prefix(s3_store.assembly_prefix(pn), s3_store.assembly_prefix(target_pn))
+
+    with _versions().batch_writer() as batch:
+        for v in versions:
+            batch.delete_item(Key={"pn": pn, "v": v["v"]})
+    s3_store.delete_prefix(s3_store.assembly_prefix(pn))
+    _assemblies().delete_item(Key={"pn": pn})
+
+    return {"pn": target_pn, "name": name}
+
+
+def delete_assembly(pn: str) -> bool:
+    """Delete an assembly: every version row, every S3 object under its
+    prefix (raw files + parsed data), then the assembly row itself."""
+    if not _assemblies().get_item(Key={"pn": pn}).get("Item"):
+        return False
+
+    versions = _versions().query(KeyConditionExpression=Key("pn").eq(pn))["Items"]
+    with _versions().batch_writer() as batch:
+        for v in versions:
+            batch.delete_item(Key={"pn": pn, "v": v["v"]})
+
+    s3_store.delete_prefix(s3_store.assembly_prefix(pn))
+    _assemblies().delete_item(Key={"pn": pn})
+    return True
+
+
 def get_version_file(pn: str, v: int) -> Optional[bytes]:
     resp = _versions().get_item(Key={"pn": pn, "v": v})
     item = resp.get("Item")

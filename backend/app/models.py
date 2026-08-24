@@ -7,5 +7,10 @@ class AssemblyCreate(BaseModel):
     name: str = ""
 
 
+class AssemblyUpdate(BaseModel):
+    pn: Optional[str] = None
+    name: Optional[str] = None
+
+
 class RollbackRequest(BaseModel):
     v: int

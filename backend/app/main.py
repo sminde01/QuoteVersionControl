@@ -14,7 +14,7 @@ import copy
 from . import store, parser, diff as diffmod, bom as bommod, audit
 from . import all_bom_parser, bom_generator
 from . import auth
-from .models import AssemblyCreate, RollbackRequest
+from .models import AssemblyCreate, AssemblyUpdate, RollbackRequest
 
 
 @asynccontextmanager
@@ -82,6 +82,24 @@ def get_assembly(pn: str, user: dict = Depends(auth.current_user)):
                 for v in a["versions"]]
     return {"pn": a["pn"], "name": a["name"], "created_at": a["created_at"],
             "part_col": a["part_col"], "versions": versions}
+
+
+@api.patch("/assemblies/{pn}")
+def update_assembly(pn: str, body: AssemblyUpdate, user: dict = Depends(auth.require_editor)):
+    try:
+        result = store.update_assembly(pn, body.pn, body.name)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    audit.record("update_assembly", result["pn"], f"{pn} -> {result['pn']} · {result['name']}")
+    return result
+
+
+@api.delete("/assemblies/{pn}")
+def delete_assembly(pn: str, user: dict = Depends(auth.require_editor)):
+    if not store.delete_assembly(pn):
+        raise HTTPException(404, "Assembly not found")
+    audit.record("delete_assembly", pn, "deleted")
+    return {"deleted": pn}
 
 
 @api.post("/assemblies/{pn}/versions")

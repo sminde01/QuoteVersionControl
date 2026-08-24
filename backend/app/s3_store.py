@@ -87,6 +87,32 @@ def delete_version_files(*keys: Optional[str]) -> None:
             client.delete_object(Bucket=BUCKET, Key=key)
 
 
+def assembly_prefix(pn: str) -> str:
+    return f"assemblies/{pn}/"
+
+
+def copy_prefix(old_prefix: str, new_prefix: str) -> None:
+    """Copy every object under old_prefix to the same relative path under
+    new_prefix (used to move an assembly's files when it's renamed)."""
+    client = _get_client()
+    paginator = client.get_paginator("list_objects_v2")
+    for page in paginator.paginate(Bucket=BUCKET, Prefix=old_prefix):
+        for obj in page.get("Contents", []):
+            new_key = new_prefix + obj["Key"][len(old_prefix):]
+            client.copy_object(Bucket=BUCKET, CopySource={"Bucket": BUCKET, "Key": obj["Key"]}, Key=new_key)
+
+
+def delete_prefix(prefix: str) -> None:
+    """Delete every object under a prefix (whole-assembly delete, or cleanup
+    of the old prefix after a rename)."""
+    client = _get_client()
+    paginator = client.get_paginator("list_objects_v2")
+    for page in paginator.paginate(Bucket=BUCKET, Prefix=prefix):
+        keys = [{"Key": obj["Key"]} for obj in page.get("Contents", [])]
+        if keys:
+            client.delete_objects(Bucket=BUCKET, Delete={"Objects": keys})
+
+
 def get_presigned_url(key: str, file_name: str, expires_in: int = 300) -> str:
     """Return a short-lived URL the client can download the object from directly."""
     return _get_client().generate_presigned_url(
