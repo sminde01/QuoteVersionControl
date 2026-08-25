@@ -7,7 +7,7 @@ import ExcelGrid from "../components/ExcelGrid.jsx";
 import { useToast } from "../components/Toast.jsx";
 import { useAuth } from "../auth.jsx";
 import { fmtDateTime } from "../utils.js";
-import { UploadIcon, DownloadIcon, TrashIcon, DiffIcon, HistoryIcon, TableIcon, RollbackIcon } from "../components/Icons.jsx";
+import { UploadIcon, DownloadIcon, TrashIcon, DiffIcon, HistoryIcon, TableIcon, RollbackIcon, PencilIcon } from "../components/Icons.jsx";
 import { trackEvent } from "../ga.js";
 
 export default function RepoView() {
@@ -24,6 +24,11 @@ export default function RepoView() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [rollbackTarget, setRollbackTarget] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
+
+  const [editOpen, setEditOpen] = useState(false);
+  const [editPn, setEditPn] = useState("");
+  const [editName, setEditName] = useState("");
+  const [editError, setEditError] = useState(null);
 
   function load() {
     api
@@ -90,6 +95,37 @@ export default function RepoView() {
     }
   }
 
+  function openEdit() {
+    setEditPn(assembly.pn);
+    setEditName(assembly.name);
+    setEditError(null);
+    setEditOpen(true);
+  }
+
+  async function handleUpdate() {
+    const trimmedPn = editPn.trim();
+    if (!trimmedPn) {
+      setEditError("Enter an assembly number.");
+      return;
+    }
+    try {
+      const res = await api.updateAssembly(pn, {
+        pn: trimmedPn,
+        name: editName.trim(),
+      });
+      trackEvent("update_assembly", { old_pn: pn, pn: res.pn });
+      toast(`Updated ${res.pn}`);
+      setEditOpen(false);
+      if (res.pn !== pn) {
+        navigate(`/repo/${res.pn}`, { replace: true });
+      } else {
+        load();
+      }
+    } catch (e) {
+      setEditError(e.message);
+    }
+  }
+
   return (
     <div>
       <div className="crumbs">
@@ -100,7 +136,16 @@ export default function RepoView() {
 
       <div className="repo-header">
         <div>
-          <h1 className="page mono">{assembly.pn}</h1>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <h1 className="page mono" style={{ margin: 0 }}>
+              {assembly.pn}
+            </h1>
+            {isEditor && (
+              <button className="btn ghost sm icon" title="Edit assembly" onClick={openEdit}>
+                <PencilIcon size={14} />
+              </button>
+            )}
+          </div>
           <p className="page-sub">{assembly.name}</p>
         </div>
         <div className="pill-row">
@@ -184,6 +229,28 @@ export default function RepoView() {
             else setTab("latest");
           }}
         />
+      </Modal>
+
+      <Modal open={editOpen} onClose={() => setEditOpen(false)}>
+        <h3>Edit assembly</h3>
+        <div className="field">
+          <label>Assembly number</label>
+          <input value={editPn} onChange={(e) => setEditPn(e.target.value)} autoFocus />
+          <div className="hint">Renaming moves all versions and files to the new number.</div>
+        </div>
+        <div className="field">
+          <label>Assembly name</label>
+          <input value={editName} onChange={(e) => setEditName(e.target.value)} />
+        </div>
+        {editError && <p className="error">{editError}</p>}
+        <div className="actions">
+          <button className="btn ghost" onClick={() => setEditOpen(false)}>
+            Cancel
+          </button>
+          <button className="btn" onClick={handleUpdate}>
+            Save changes
+          </button>
+        </div>
       </Modal>
 
       <Modal open={!!rollbackTarget} onClose={() => setRollbackTarget(null)}>
