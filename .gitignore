@@ -1,11 +1,21 @@
+# Secrets
+.env
 .env.*
 !.env.example
 
+# Excel files (client data)
+*.xlsx
+*.xls
+*.xlsm
+*.xlsb
+
+# Python
 __pycache__/
 *.pyc
 .venv/
 venv/
 
+# Node / build
 node_modules/
 dist/
 build/
